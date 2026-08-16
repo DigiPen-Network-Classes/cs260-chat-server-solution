@@ -34,3 +34,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .DS_Store
 cs260-chat-server.tar
 CS260_ChatServer
+
+# Handoff file written by build-image and read by push-image. Build artifact.
+.image-version
