@@ -1,2 +1,29 @@
 #!/bin/bash
-docker buildx build --platform linux/amd64 -t trasa/cs260-chat-server:latest .
+# Builds the chat server image for the k8s stack. linux/amd64 explicitly, because the DOKS nodes
+# are amd64 and this is usually run from an arm64 Mac.
+#
+# The image is deployed by the manifests in the cs260-server repo (k8s/20-cs260.yaml), which runs
+# it as a second container alongside the assignment server. Pass the tag this prints to
+# `./deploy-k8s <server-tag> <chat-tag>` over there.
+set -euo pipefail
+
+REGISTRY="${REGISTRY:-registry.digitalocean.com/meancat}"
+
+if [ -z "${VERSION:-}" ]; then
+    if ! git diff --quiet HEAD 2>/dev/null; then
+        echo "Refusing to build: working tree is dirty." >&2
+        echo "A tag names a commit, so an uncommitted build would be unreproducible." >&2
+        echo "Commit first, or set VERSION=<tag> to override." >&2
+        exit 1
+    fi
+    VERSION="$(git rev-parse --short HEAD)"
+fi
+
+echo "Building ${REGISTRY}/cs260-chat-server:${VERSION}"
+
+docker buildx build --platform linux/amd64 \
+    -t "${REGISTRY}/cs260-chat-server:${VERSION}" \
+    -t "${REGISTRY}/cs260-chat-server:latest" .
+
+echo "$VERSION" > .image-version
+echo "Built ${VERSION} (recorded in .image-version for push-image)"

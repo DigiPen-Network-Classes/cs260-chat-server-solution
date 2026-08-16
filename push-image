@@ -1,3 +1,18 @@
 #!/bin/bash
-set -e 
-docker push trasa/cs260-chat-server:latest
+# Pushes what build-image produced to the DigitalOcean container registry.
+# Authenticate first:  doctl registry login
+set -euo pipefail
+
+REGISTRY="${REGISTRY:-registry.digitalocean.com/meancat}"
+VERSION="${VERSION:-$(cat .image-version 2>/dev/null || true)}"
+
+if [ -z "$VERSION" ]; then
+    echo "No version found. Run ./build-image first, or set VERSION." >&2
+    exit 1
+fi
+
+docker push "${REGISTRY}/cs260-chat-server:${VERSION}"
+docker push "${REGISTRY}/cs260-chat-server:latest"
+
+echo "Pushed ${VERSION}."
+echo "Deploy from the cs260-server repo: ./deploy-k8s <server-tag> ${VERSION}"
